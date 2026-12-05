@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ComplaintItem {
   final String id;
@@ -24,39 +28,118 @@ class MyComplaintsController extends GetxController {
   final selectedFilter = 'All'.obs;
   final searchText = ''.obs;
 
+  final isLoading = true.obs;
+  final errorMessage = ''.obs;
+
   final filters = ['All', 'Pending', 'In Progress', 'Resolved'];
 
-  final complaints = <ComplaintItem>[
-    ComplaintItem(
-      id: 'CMP-1024',
-      title: 'Classroom AC Not Working',
-      category: 'Maintenance',
-      location: 'Room 204, Block A',
-      date: '25 Nov 2026',
-      status: 'In Progress',
-      description:
-          'The air conditioner in the classroom is not working properly.',
-    ),
-    ComplaintItem(
-      id: 'CMP-1023',
-      title: 'Wi-Fi Connection Issue',
-      category: 'Internet',
-      location: 'Library',
-      date: '23 Nov 2026',
-      status: 'Pending',
-      description: 'University Wi-Fi is not connecting to student devices.',
-    ),
-    ComplaintItem(
-      id: 'CMP-1022',
-      title: 'Classroom Lights Problem',
-      category: 'Electrical',
-      location: 'Room 105, Block B',
-      date: '20 Nov 2026',
-      status: 'Resolved',
-      description: 'Some classroom lights were not working.',
-    ),
-  ].obs;
+  final complaints = <ComplaintItem>[].obs;
 
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>?
+  complaintsSubscription;
+
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
+  final FirebaseAuth auth = FirebaseAuth.instance;
+
+  @override
+  void onInit() {
+    super.onInit();
+    loadComplaints();
+  }
+
+  // Load logged-in student's complaints
+  void loadComplaints() {
+    final user = auth.currentUser;
+
+    if (user == null) {
+      isLoading.value = false;
+      errorMessage.value = 'Please login to view your complaints.';
+      return;
+    }
+
+    isLoading.value = true;
+    errorMessage.value = '';
+
+    complaintsSubscription?.cancel();
+
+    complaintsSubscription = firestore
+        .collection('complaints')
+        .where('uid', isEqualTo: user.uid)
+        .snapshots()
+        .listen(
+          (snapshot) {
+            final documents = snapshot.docs.toList();
+
+            // Latest complaints first
+            documents.sort((a, b) {
+              final dateA = a.data()['createdAt'];
+              final dateB = b.data()['createdAt'];
+
+              final timeA = dateA is Timestamp
+                  ? dateA.toDate()
+                  : DateTime(2000);
+
+              final timeB = dateB is Timestamp
+                  ? dateB.toDate()
+                  : DateTime(2000);
+
+              return timeB.compareTo(timeA);
+            });
+
+            complaints.value = documents.map((doc) {
+              final data = doc.data();
+
+              return ComplaintItem(
+                id: doc.id,
+                title: data['title']?.toString() ?? 'Untitled Complaint',
+                category:
+                    data['aiCategory']?.toString() ??
+                    data['selectedCategory']?.toString() ??
+                    'General',
+                location: data['location']?.toString() ?? '',
+                date: _formatDate(data['createdAt']),
+                status: data['status']?.toString() ?? 'Pending',
+                description: data['description']?.toString() ?? '',
+              );
+            }).toList();
+
+            isLoading.value = false;
+            errorMessage.value = '';
+          },
+          onError: (error) {
+            isLoading.value = false;
+            errorMessage.value = 'Unable to load complaints. Please try again.';
+          },
+        );
+  }
+
+  // Format Firestore date
+  String _formatDate(dynamic value) {
+    if (value is! Timestamp) {
+      return 'Date unavailable';
+    }
+
+    final date = value.toDate();
+
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  // Search and filter
   List<ComplaintItem> get filteredComplaints {
     return complaints.where((complaint) {
       final matchesFilter =
@@ -74,6 +157,7 @@ class MyComplaintsController extends GetxController {
     }).toList();
   }
 
+  // Dashboard counts
   int get pendingCount => complaints.where((e) => e.status == 'Pending').length;
 
   int get progressCount =>
@@ -88,5 +172,11 @@ class MyComplaintsController extends GetxController {
 
   void searchComplaints(String value) {
     searchText.value = value;
+  }
+
+  @override
+  void onClose() {
+    complaintsSubscription?.cancel();
+    super.onClose();
   }
 }

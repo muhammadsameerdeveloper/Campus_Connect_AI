@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:studentapp/utils/colors/app_colors.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
@@ -44,6 +45,7 @@ class SignupView extends GetView<AuthController> {
 
                   const SizedBox(height: 28),
 
+                  // Full Name
                   CustomTextField(
                     label: 'Full Name',
                     hint: 'Enter your full name',
@@ -59,6 +61,7 @@ class SignupView extends GetView<AuthController> {
 
                   const SizedBox(height: 18),
 
+                  // Student ID
                   CustomTextField(
                     label: 'Student ID',
                     hint: 'Enter your student ID',
@@ -74,6 +77,7 @@ class SignupView extends GetView<AuthController> {
 
                   const SizedBox(height: 18),
 
+                  // Department
                   CustomTextField(
                     label: 'Department',
                     hint: 'e.g. Computer Science',
@@ -89,6 +93,7 @@ class SignupView extends GetView<AuthController> {
 
                   const SizedBox(height: 18),
 
+                  // University Email
                   CustomTextField(
                     label: 'University Email',
                     hint: 'Enter your email',
@@ -100,6 +105,7 @@ class SignupView extends GetView<AuthController> {
 
                   const SizedBox(height: 18),
 
+                  // Password
                   Obx(
                     () => CustomTextField(
                       label: 'Password',
@@ -121,6 +127,7 @@ class SignupView extends GetView<AuthController> {
 
                   const SizedBox(height: 18),
 
+                  // Confirm Password
                   Obx(
                     () => CustomTextField(
                       label: 'Confirm Password',
@@ -132,9 +139,11 @@ class SignupView extends GetView<AuthController> {
                         if (value == null || value.isEmpty) {
                           return 'Please confirm your password';
                         }
+
                         if (value != controller.passwordController.text) {
                           return 'Passwords do not match';
                         }
+
                         return null;
                       },
                       suffixIcon: IconButton(
@@ -150,10 +159,14 @@ class SignupView extends GetView<AuthController> {
 
                   const SizedBox(height: 28),
 
-                  CustomButton(
-                    title: 'Create Account',
-                    onPressed: controller.signup,
-                    icon: Icons.person_add_alt_1,
+                  // Create Account Button with Loading
+                  Obx(
+                    () => CustomButton(
+                      title: 'Create Account',
+                      onPressed: controller.signup,
+                      icon: Icons.person_add_alt_1,
+                      isLoading: controller.isLoading.value,
+                    ),
                   ),
 
                   const SizedBox(height: 15),

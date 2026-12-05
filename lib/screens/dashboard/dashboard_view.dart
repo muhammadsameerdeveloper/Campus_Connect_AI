@@ -75,8 +75,6 @@ class DashboardView extends GetView<DashboardController> {
                     ),
                   ),
                   const SizedBox(width: 5),
-
-                  // PROFILE AVATAR - CLICK TO OPEN PROFILE
                   GestureDetector(
                     onTap: controller.openProfile,
                     child: CircleAvatar(
@@ -320,6 +318,16 @@ class DashboardView extends GetView<DashboardController> {
                     color: const Color(0xFFF2ECFF),
                     iconColor: const Color(0xFF8855D9),
                     onTap: controller.openProfile,
+                  ),
+
+                  // MY CHATS - NEW CARD
+                  _serviceCard(
+                    icon: Icons.chat_rounded,
+                    title: 'My Chats',
+                    subtitle: 'Your conversations',
+                    color: const Color(0xFFEAF1FF),
+                    iconColor: const Color(0xFF2563EB),
+                    onTap: () => Get.toNamed(AppRoutes.chats),
                   ),
                 ],
               ),

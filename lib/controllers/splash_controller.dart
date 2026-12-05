@@ -1,25 +1,28 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:studentapp/utils/routes/app_routes.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../utils/routes/app_routes.dart';
 
 class SplashController extends GetxController {
   @override
   void onReady() {
     super.onReady();
-
-    debugPrint('SplashController onReady called');
-
-    goToNextScreen();
+    checkUserLogin();
   }
 
-  Future<void> goToNextScreen() async {
-    debugPrint('Waiting for 3 seconds...');
-
+  Future<void> checkUserLogin() async {
+    // Splash screen delay
     await Future.delayed(const Duration(seconds: 3));
 
-    debugPrint('Navigating to Onboarding...');
+    // Check Firebase login session
+    final User? user = FirebaseAuth.instance.currentUser;
 
-    Get.offAllNamed(AppRoutes.onboarding);
+    if (user != null) {
+      // Already logged in: Open Dashboard
+      Get.offAllNamed(AppRoutes.dashboard);
+    } else {
+      // Not logged in: Open Onboarding
+      Get.offAllNamed(AppRoutes.onboarding);
+    }
   }
 }

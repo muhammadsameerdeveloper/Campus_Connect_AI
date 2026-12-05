@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:firebase_core/firebase_core.dart';
+
 import 'package:studentapp/utils/routes/app_pages.dart';
 import 'package:studentapp/utils/routes/app_routes.dart';
 import 'package:studentapp/utils/theme/app_theme.dart';
+
 import 'bindings/app_binding.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // GetStorage initialization
   await GetStorage.init();
+
+  // Firebase initialization
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(const CampusConnectApp());
 }
@@ -23,11 +31,8 @@ class CampusConnectApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'CampusConnect AI',
       theme: AppTheme.lightTheme,
-
       initialBinding: AppBinding(),
-
       initialRoute: AppRoutes.splash,
-
       getPages: AppPages.pages,
     );
   }

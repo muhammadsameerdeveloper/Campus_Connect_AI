@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:studentapp/utils/colors/app_colors.dart';
 import 'package:studentapp/widgets/custom_button.dart';
+
 import '../../controllers/auth_controller.dart';
 import '../../widgets/custom_textfield.dart';
 
@@ -68,6 +69,7 @@ class LoginView extends GetView<AuthController> {
 
                   const SizedBox(height: 35),
 
+                  // University Email
                   CustomTextField(
                     label: 'University Email',
                     hint: 'Enter your email',
@@ -79,6 +81,7 @@ class LoginView extends GetView<AuthController> {
 
                   const SizedBox(height: 22),
 
+                  // Password
                   Obx(
                     () => CustomTextField(
                       label: 'Password',
@@ -98,6 +101,7 @@ class LoginView extends GetView<AuthController> {
                     ),
                   ),
 
+                  // Forgot Password
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
@@ -108,10 +112,14 @@ class LoginView extends GetView<AuthController> {
 
                   const SizedBox(height: 15),
 
-                  CustomButton(
-                    title: 'Login',
-                    onPressed: controller.login,
-                    icon: Icons.login_rounded,
+                  // Firebase Login Button
+                  Obx(
+                    () => CustomButton(
+                      title: 'Login',
+                      onPressed: controller.login,
+                      icon: Icons.login_rounded,
+                      isLoading: controller.isLoading.value,
+                    ),
                   ),
 
                   const SizedBox(height: 25),

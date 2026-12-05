@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class ProfileController extends GetxController {
   final nameController = TextEditingController(text: 'Muhammad Sameer');
@@ -16,6 +17,7 @@ class ProfileController extends GetxController {
 
   final isNotificationsEnabled = true.obs;
 
+  // Update Profile
   void saveProfile() {
     if (nameController.text.trim().isEmpty ||
         emailController.text.trim().isEmpty) {
@@ -40,10 +42,12 @@ class ProfileController extends GetxController {
     );
   }
 
+  // Notifications
   void toggleNotifications(bool value) {
     isNotificationsEnabled.value = value;
   }
 
+  // Firebase Logout
   void logout() {
     Get.defaultDialog(
       title: 'Logout',
@@ -52,9 +56,20 @@ class ProfileController extends GetxController {
       textConfirm: 'Logout',
       confirmTextColor: Colors.white,
       buttonColor: const Color(0xFF2563EB),
-      onConfirm: () {
+      onConfirm: () async {
         Get.back();
-        Get.offAllNamed('/login');
+
+        try {
+          await FirebaseAuth.instance.signOut();
+
+          Get.offAllNamed('/login');
+        } catch (e) {
+          Get.snackbar(
+            'Logout Failed',
+            'Something went wrong. Please try again.',
+            snackPosition: SnackPosition.BOTTOM,
+          );
+        }
       },
     );
   }
@@ -65,6 +80,7 @@ class ProfileController extends GetxController {
     emailController.dispose();
     departmentController.dispose();
     studentIdController.dispose();
+
     super.onClose();
   }
 }

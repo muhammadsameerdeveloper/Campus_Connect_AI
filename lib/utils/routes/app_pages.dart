@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+
 import 'package:studentapp/screens/complaints/complaints_overview_view.dart';
 import 'package:studentapp/screens/complaints/my_complaints_view.dart';
 
@@ -9,11 +10,14 @@ import '../../controllers/auth_controller.dart';
 import '../../controllers/dashboard_controller.dart';
 import '../../controllers/ai_assistant_controller.dart';
 import '../../controllers/complaint_controller.dart';
+import '../../controllers/my_complaints_controller.dart';
 import '../../controllers/lost_found_controller.dart';
 import '../../controllers/profile_controller.dart';
+import '../../controllers/chat_controller.dart';
+
+// Screens
 import '../../screens/announcements/announcements_view.dart';
 import '../../screens/help_support/help_support_view.dart';
-// Screens
 import '../../screens/splash/splash_view.dart';
 import '../../screens/onboarding/onboarding_view.dart';
 import '../../screens/auth/login_view.dart';
@@ -26,6 +30,8 @@ import '../../screens/item_details/item_details_view.dart';
 import '../../screens/lost_found/lost_found_view.dart';
 import '../../screens/profile/profile_view.dart';
 import '../../screens/services/services_view.dart';
+import '../../screens/chat/chat_view.dart';
+import '../../screens/chat/chat_list_view.dart';
 
 import 'app_routes.dart';
 
@@ -93,7 +99,13 @@ class AppPages {
       }),
     ),
 
-    GetPage(name: AppRoutes.myComplaints, page: () => const MyComplaintsView()),
+    GetPage(
+      name: AppRoutes.myComplaints,
+      page: () => const MyComplaintsView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => MyComplaintsController());
+      }),
+    ),
 
     GetPage(
       name: AppRoutes.lostFound,
@@ -111,11 +123,24 @@ class AppPages {
       }),
     ),
 
+    GetPage(name: AppRoutes.itemDetails, page: () => const ItemDetailsView()),
+
+    // MY CHATS LIST
+    GetPage(name: AppRoutes.chats, page: () => ChatListView()),
+
+    // PRIVATE CHAT
+    GetPage(
+      name: AppRoutes.chat,
+      page: () => const ChatView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut(() => ChatController());
+      }),
+    ),
+
     GetPage(
       name: AppRoutes.announcements,
       page: () => const AnnouncementsView(),
     ),
-    GetPage(name: AppRoutes.itemDetails, page: () => const ItemDetailsView()),
 
     GetPage(name: AppRoutes.helpSupport, page: () => const HelpSupportView()),
   ];

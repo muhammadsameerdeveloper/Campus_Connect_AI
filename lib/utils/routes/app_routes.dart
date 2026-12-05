@@ -22,6 +22,11 @@ abstract class AppRoutes {
   static const itemDetails = '/item-details';
   static const profile = '/profile';
 
+  // Chat System
+  static const chat = '/chat';
+  static const chats = '/chats';
+
+  // Other Screens
   static const announcements = '/announcements';
   static const helpSupport = '/help-support';
 }
