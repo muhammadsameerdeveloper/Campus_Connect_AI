@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+
 import '../../controllers/profile_controller.dart';
 
 class ProfileView extends GetView<ProfileController> {
@@ -28,60 +29,73 @@ class ProfileView extends GetView<ProfileController> {
         iconTheme: const IconThemeData(color: darkBlue),
         actions: [
           IconButton(
+            tooltip: 'Refresh Profile',
+            onPressed: controller.loadProfile,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          IconButton(
+            tooltip: 'Edit Profile',
             onPressed: _editProfile,
             icon: const Icon(Icons.edit_outlined),
           ),
           const SizedBox(width: 8),
         ],
       ),
-
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 650),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _profileHeader(),
+        child: Obx(() {
+          if (controller.isLoading.value) {
+            return const Center(
+              child: CircularProgressIndicator(color: primary),
+            );
+          }
 
-                  const SizedBox(height: 24),
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 650),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _profileHeader(),
 
-                  _sectionTitle('Personal Information'),
+                    const SizedBox(height: 24),
 
-                  const SizedBox(height: 12),
+                    _sectionTitle('Personal Information'),
 
-                  _infoCard(),
+                    const SizedBox(height: 12),
 
-                  const SizedBox(height: 24),
+                    _infoCard(),
 
-                  _sectionTitle('Account Settings'),
+                    const SizedBox(height: 24),
 
-                  const SizedBox(height: 12),
+                    _sectionTitle('Account Settings'),
 
-                  _settingsCard(),
+                    const SizedBox(height: 12),
 
-                  const SizedBox(height: 24),
+                    _settingsCard(),
 
-                  _logoutButton(),
+                    const SizedBox(height: 24),
 
-                  const SizedBox(height: 25),
+                    _logoutButton(),
 
-                  const Center(
-                    child: Text(
-                      'CampusConnect AI • Version 1.0.0',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey, fontSize: 11),
+                    const SizedBox(height: 25),
+
+                    const Center(
+                      child: Text(
+                        'CampusConnect AI • Version 1.0.0',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey, fontSize: 11),
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 20),
-                ],
+                    const SizedBox(height: 20),
+                  ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        }),
       ),
     );
   }
@@ -117,7 +131,7 @@ class ProfileView extends GetView<ProfileController> {
 
           Obx(
             () => Text(
-              controller.name.value,
+              controller.name.value.isEmpty ? 'Student' : controller.name.value,
               textAlign: TextAlign.center,
               softWrap: true,
               style: const TextStyle(
@@ -207,7 +221,7 @@ class ProfileView extends GetView<ProfileController> {
             _infoRow(
               Icons.badge_outlined,
               'Student ID',
-              controller.studentIdController.text,
+              controller.studentId.value,
             ),
           ],
         ),
@@ -245,7 +259,7 @@ class ProfileView extends GetView<ProfileController> {
                 const SizedBox(height: 5),
 
                 Text(
-                  value.isEmpty ? '-' : value,
+                  value.isEmpty ? 'Not available' : value,
                   softWrap: true,
                   style: const TextStyle(
                     color: darkBlue,
@@ -406,6 +420,13 @@ class ProfileView extends GetView<ProfileController> {
                   ),
                 ),
 
+                const SizedBox(height: 6),
+
+                const Text(
+                  'Update your personal information.',
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                ),
+
                 const SizedBox(height: 20),
 
                 _editField(
@@ -418,8 +439,9 @@ class ProfileView extends GetView<ProfileController> {
 
                 _editField(
                   controller.emailController,
-                  'Email Address',
+                  'Email Address (Read Only)',
                   Icons.email_outlined,
+                  readOnly: true,
                 ),
 
                 const SizedBox(height: 14),
@@ -444,13 +466,26 @@ class ProfileView extends GetView<ProfileController> {
                     const SizedBox(width: 10),
 
                     Expanded(
-                      child: ElevatedButton(
-                        onPressed: controller.saveProfile,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: primary,
-                          foregroundColor: Colors.white,
+                      child: Obx(
+                        () => ElevatedButton(
+                          onPressed: controller.isSaving.value
+                              ? null
+                              : controller.saveProfile,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: primary,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: controller.isSaving.value
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Save Changes'),
                         ),
-                        child: const Text('Save Changes'),
                       ),
                     ),
                   ],
@@ -469,10 +504,12 @@ class ProfileView extends GetView<ProfileController> {
   Widget _editField(
     TextEditingController textController,
     String label,
-    IconData icon,
-  ) {
+    IconData icon, {
+    bool readOnly = false,
+  }) {
     return TextField(
       controller: textController,
+      readOnly: readOnly,
       textInputAction: TextInputAction.next,
       decoration: InputDecoration(
         labelText: label,

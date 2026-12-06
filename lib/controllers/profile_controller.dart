@@ -1,45 +1,145 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ProfileController extends GetxController {
-  final nameController = TextEditingController(text: 'Muhammad Sameer');
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  final emailController = TextEditingController(text: 'sameer@student.edu');
+  final nameController = TextEditingController();
+  final emailController = TextEditingController();
+  final departmentController = TextEditingController();
+  final studentIdController = TextEditingController();
 
-  final departmentController = TextEditingController(text: 'Computer Science');
+  final name = ''.obs;
+  final email = ''.obs;
+  final department = ''.obs;
+  final studentId = ''.obs;
 
-  final studentIdController = TextEditingController(text: 'STU-2026-001');
-
-  final name = 'Muhammad Sameer'.obs;
-  final email = 'sameer@student.edu'.obs;
-  final department = 'Computer Science'.obs;
-
+  final isLoading = false.obs;
+  final isSaving = false.obs;
   final isNotificationsEnabled = true.obs;
 
-  // Update Profile
-  void saveProfile() {
-    if (nameController.text.trim().isEmpty ||
-        emailController.text.trim().isEmpty) {
+  @override
+  void onInit() {
+    super.onInit();
+    loadProfile();
+  }
+
+  // Load Real Student Data from Firestore
+  Future<void> loadProfile() async {
+    try {
+      isLoading.value = true;
+
+      final User? user = _auth.currentUser;
+
+      if (user == null) {
+        Get.snackbar(
+          'Login Required',
+          'Please login to view your profile.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
+      final doc = await _firestore.collection('students').doc(user.uid).get();
+
+      if (!doc.exists) {
+        Get.snackbar(
+          'Profile Not Found',
+          'Student profile data was not found in Firebase.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
+      final data = doc.data() ?? {};
+
+      name.value = data['name'] ?? user.displayName ?? '';
+      email.value = data['email'] ?? user.email ?? '';
+      department.value = data['department'] ?? '';
+      studentId.value = data['studentId'] ?? '';
+
+      nameController.text = name.value;
+      emailController.text = email.value;
+      departmentController.text = department.value;
+      studentIdController.text = studentId.value;
+    } catch (e) {
       Get.snackbar(
-        'Required',
-        'Name and email cannot be empty.',
+        'Error',
+        'Unable to load profile. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  // Save Updated Profile to Firestore
+  Future<void> saveProfile() async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      Get.snackbar(
+        'Login Required',
+        'Please login again.',
         snackPosition: SnackPosition.BOTTOM,
       );
       return;
     }
 
-    name.value = nameController.text.trim();
-    email.value = emailController.text.trim();
-    department.value = departmentController.text.trim();
+    if (nameController.text.trim().isEmpty ||
+        emailController.text.trim().isEmpty ||
+        departmentController.text.trim().isEmpty) {
+      Get.snackbar(
+        'Required',
+        'Name, email and department cannot be empty.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
 
-    Get.back();
+    try {
+      isSaving.value = true;
 
-    Get.snackbar(
-      'Profile Updated',
-      'Your profile has been updated successfully.',
-      snackPosition: SnackPosition.BOTTOM,
-    );
+      final updatedName = nameController.text.trim();
+      final updatedEmail = emailController.text.trim();
+      final updatedDepartment = departmentController.text.trim();
+      final updatedStudentId = studentIdController.text.trim();
+
+      await _firestore.collection('students').doc(user.uid).update({
+        'name': updatedName,
+        'email': updatedEmail,
+        'department': updatedDepartment,
+        'studentId': updatedStudentId,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      // Update Firebase Auth display name
+      await user.updateDisplayName(updatedName);
+
+      name.value = updatedName;
+      email.value = updatedEmail;
+      department.value = updatedDepartment;
+      studentId.value = updatedStudentId;
+
+      Get.back();
+
+      Get.snackbar(
+        'Profile Updated',
+        'Your profile has been updated successfully.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } catch (e) {
+      Get.snackbar(
+        'Update Failed',
+        'Unable to update profile. Please try again.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    } finally {
+      isSaving.value = false;
+    }
   }
 
   // Notifications
@@ -60,8 +160,7 @@ class ProfileController extends GetxController {
         Get.back();
 
         try {
-          await FirebaseAuth.instance.signOut();
-
+          await _auth.signOut();
           Get.offAllNamed('/login');
         } catch (e) {
           Get.snackbar(
